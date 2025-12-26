@@ -19,15 +19,31 @@ package com.example.nav3recipes.basic
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExpandedFullScreenSearchBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import com.example.nav3recipes.content.ContentBlue
 import com.example.nav3recipes.content.ContentGreen
 import com.example.nav3recipes.ui.setEdgeToEdgeConfig
+import kotlinx.coroutines.launch
 
 private data object RouteA
 
@@ -35,6 +51,7 @@ private data class RouteB(val id: String)
 
 class BasicActivity : ComponentActivity() {
 
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         setEdgeToEdgeConfig()
         super.onCreate(savedInstanceState)
@@ -48,10 +65,38 @@ class BasicActivity : ComponentActivity() {
                     when (key) {
                         is RouteA -> NavEntry(key) {
                             ContentGreen("Welcome to Nav3") {
-                                Button(onClick = {
-                                    backStack.add(RouteB("123"))
-                                }) {
-                                    Text("Click to navigate")
+                                val textFieldState = rememberTextFieldState()
+                                val searchBarState = rememberSearchBarState()
+                                val scope = rememberCoroutineScope()
+                                val inputField = @Composable {
+                                    SearchBarDefaults.InputField(
+                                        searchBarState = searchBarState,
+                                        textFieldState = textFieldState,
+                                        onSearch = { scope.launch { searchBarState.animateToCollapsed() } },
+                                        placeholder = {
+                                            if (searchBarState.currentValue == SearchBarValue.Collapsed) {
+                                                Text(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clearAndSetSemantics {},
+                                                    text = "Search",
+                                                    textAlign = TextAlign.Center,
+                                                )
+                                            }
+                                        },
+                                    )
+                                }
+                                SearchBar(
+                                    state = searchBarState,
+                                    inputField = inputField,
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                                ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
+                                    Button(onClick = {
+                                        backStack.add(RouteB("123"))
+                                    }) {
+                                        Text("Click to navigate")
+                                    }
                                 }
                             }
                         }
